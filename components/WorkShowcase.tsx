@@ -2,8 +2,10 @@
 
 import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FaArrowRight, FaCode, FaFilePdf, FaGithub, FaLayerGroup, FaMobileAlt, FaTimes } from "react-icons/fa";
+import { FaArrowRight, FaCode, FaGithub, FaLayerGroup, FaMobileAlt, FaTimes } from "react-icons/fa";
 import MissionReportSequence from "./MissionReportSequence";
+import MissionDeck from "./MissionDeck";
+import ProductWalkthrough from "./ProductWalkthrough";
 import { useSignalInteraction, type SignalChannel } from "./ConnectedSignals";
 import signalStyles from "./ConnectedSignals.module.css";
 
@@ -12,7 +14,7 @@ const capabilities = [
     number: "01",
     channel: "mobile" as SignalChannel,
     label: "Mobile engineering",
-    title: "Vinfast Car Makerplace",
+    title: "Vinfast Car Marketplace",
     copy: "Cross-platform mobile experiences shaped around clear flows, responsive feedback, and the details people notice every day.",
     tags: ["React Native", "Flutter", "Product thinking"],
     readout: [
@@ -102,8 +104,9 @@ export default function WorkShowcase() {
     }),
   };
 
-  const openReport = () => {
+  const openReport = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (isReportOpen) return;
+    reportTriggerRef.current = event.currentTarget;
     setReportReduceMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     setIsReportOpening(true);
     setIsReportOpen(true);
@@ -113,10 +116,14 @@ export default function WorkShowcase() {
     setIsReportOpening(false);
     setIsReportOpen(false);
     window.requestAnimationFrame(() => {
-      const trigger = reportTriggerRef.current;
+      // The viewport may have changed while the dialog was open.
+      const trigger = reportTriggerRef.current?.offsetParent
+        ? reportTriggerRef.current
+        : Array.from(document.querySelectorAll<HTMLElement>("#work [data-report-trigger]"))
+          .find((button) => button.offsetParent && !button.closest("[inert]"));
       // Reveal the desktop trigger before restoring focus to it.
       trigger?.closest<HTMLElement>(".work-card-featured")?.focus({ preventScroll: true });
-      trigger?.focus({ preventScroll: true });
+      (trigger ?? document.getElementById("mission-deck"))?.focus({ preventScroll: true });
     });
   }, []);
 
@@ -159,16 +166,15 @@ export default function WorkShowcase() {
   }, [closeReport, isReportOpen]);
 
   return (
-    <section id="work" className="section-shell relative scroll-mt-16 py-28 sm:py-36">
+    <section id="work" className="section-shell relative scroll-mt-16 pt-14">
       <div className="section-kicker">
         <span>01</span>
         Selected capabilities
       </div>
-      <div className="mt-8">
-        <h2 className="section-title max-w-3xl">The work is the proof</h2>
-      </div>
+      <h2 className="section-title mt-3">The work is the proof</h2>
 
-      <div className="mt-16 grid gap-5 lg:grid-cols-3">
+      <MissionDeck items={capabilities} onOpen={openReport} expanded={isReportOpen} />
+      <div className="work-grid hidden lg:grid lg:grid-cols-3">
         {capabilities.map((item, index) => {
           const Icon = item.icon;
           return (
@@ -176,7 +182,7 @@ export default function WorkShowcase() {
               key={item.number}
               initial={{ opacity: 0, y: 35 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
+              viewport={{ once: true, margin: "0px" }}
               transition={{ duration: 0.65, delay: index * 0.1 }}
               className={`work-card${item.featured ? " work-card-featured" : ""} ${signalStyles.card} ${signalStyles[item.channel]}`}
               data-signal-channel={item.channel}
@@ -194,19 +200,19 @@ export default function WorkShowcase() {
 
               <div className="relative z-10">
                 <div className="flex items-center justify-between">
-                  <span className="work-card-mission font-mono text-xs text-slate-500">
+                  <span className="work-card-mission font-mono text-slate-300">
                     MISSION / {item.number}
                     <span aria-hidden="true">{"// SCANNING"}</span>
                   </span>
                   <span className="work-card-icon grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-indigo-200"><Icon /></span>
                 </div>
-                <p className="mt-16 text-xs font-bold uppercase tracking-[0.2em] text-indigo-300">{item.label}</p>
-                <h3 className="work-card-title mt-3 text-3xl font-bold leading-tight tracking-[-0.035em] text-white">{item.title}</h3>
+                <p className="work-card-label font-bold uppercase tracking-[0.2em] text-indigo-300">{item.label}</p>
+                <h3 className="work-card-title mt-2 font-bold leading-tight tracking-[-0.035em] text-white">{item.title}</h3>
 
                 <div className="work-card-body">
                   <div className="work-card-default">
-                    <p className="min-h-24 text-sm leading-7 text-slate-400">{item.copy}</p>
-                    <div className="mt-8 flex flex-wrap gap-2">
+                    <p className="text-slate-300">{item.copy}</p>
+                    <div className="flex flex-wrap gap-2">
                       {item.tags.map((tag) => <span key={tag} className="tech-tag">{tag}</span>)}
                     </div>
                   </div>
@@ -233,7 +239,7 @@ export default function WorkShowcase() {
               </div>
               {item.featured && (
                 <button
-                  ref={reportTriggerRef}
+                  data-report-trigger
                   type="button"
                   className="mission-report-trigger"
                   onClick={openReport}
@@ -248,29 +254,6 @@ export default function WorkShowcase() {
             </motion.article>
           );
         })}
-      </div>
-
-      <div className="repo-console mt-8">
-        <div className="repo-console-grid" aria-hidden="true" />
-        <div className="repo-console-scanline" aria-hidden="true" />
-        <span className="repo-console-code" aria-hidden="true">SYS://REPOSITORY/MAXBOY</span>
-        <div className="repo-console-layout relative z-10">
-          <div className="repo-console-copy">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-emerald-300">Repository signal detected</p>
-            <h3 className="mt-3 text-2xl font-bold tracking-tight text-white">Want to see how I think in code?</h3>
-            <p className="mt-2 text-sm text-slate-400">Explore the experiments, commits, and projects behind the interface.</p>
-          </div>
-
-          <div className="repo-console-readout" aria-label="GitHub repository status">
-            <div><span>Channel</span><strong>GitHub</strong></div>
-            <div><span>Access</span><strong>Public</strong></div>
-            <div><span>Signal</span><strong><i />Live</strong></div>
-          </div>
-
-          <a href="https://github.com/MaxBoiz" target="_blank" rel="noreferrer" className="repo-console-command">
-            <span>Open GitHub</span>
-          </a>
-        </div>
       </div>
 
       <AnimatePresence>
@@ -322,10 +305,14 @@ export default function WorkShowcase() {
               <motion.header className="mission-report-header" variants={reportContentReveal} custom={0}>
                 <div>
                   <p>Featured mission // 01</p>
-                  <h2 id="mission-report-title">Vinfast Car Makerplace</h2>
+                  <h2 id="mission-report-title">{capabilities[0].title}</h2>
                 </div>
                 <button ref={reportCloseRef} type="button" onClick={closeReport} aria-label="Close mission report"><FaTimes /></button>
               </motion.header>
+
+              <motion.div variants={reportContentReveal} custom={1}>
+                <ProductWalkthrough />
+              </motion.div>
 
               <div className="mission-report-layout">
                 <div className="mission-report-main">
@@ -372,13 +359,6 @@ export default function WorkShowcase() {
                       <FaGithub aria-hidden="true" />
                       <span className="mission-report-action-copy" aria-hidden="true">
                         <span className="mission-report-action-default">Inspect GitHub</span>
-                        <span className="mission-report-action-uploading">Uploading</span>
-                      </span>
-                    </button>
-                    <button type="button" className="mission-report-action" aria-disabled="true" aria-label="CV is uploading and is not available yet" onClick={(event) => event.currentTarget.focus({ preventScroll: true })}>
-                      <FaFilePdf aria-hidden="true" />
-                      <span className="mission-report-action-copy" aria-hidden="true">
-                        <span className="mission-report-action-default">View ENG CV</span>
                         <span className="mission-report-action-uploading">Uploading</span>
                       </span>
                     </button>

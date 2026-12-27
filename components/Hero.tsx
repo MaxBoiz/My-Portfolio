@@ -22,17 +22,17 @@ const cvCopy = CV_IS_READY
 
 export default function Hero() {
   return (
-    <section className="relative z-10 flex w-full flex-col justify-center lg:w-[54%]">
+    <section className="hero-copy relative z-10 flex w-full flex-col justify-center lg:w-[54%]">
       <motion.p custom={0.08} variants={reveal} initial="hidden" animate="visible" className="mb-4 font-mono text-xs uppercase tracking-[0.28em] text-indigo-300">
         Software engineer · Vietnam / GMT+7
       </motion.p>
 
       <motion.h1 custom={0.16} variants={reveal} initial="hidden" animate="visible" className="section-title max-w-4xl">
         Building digital
-        <span className="block bg-gradient-to-r from-indigo-300 via-white to-cyan-300 bg-clip-text text-transparent">products that feel alive</span>
+        <span className="block bg-gradient-to-r from-indigo-300 via-white to-cyan-300 bg-clip-text text-transparent">products <span className="lg:block">that feel alive</span></span>
       </motion.h1>
 
-      <motion.div custom={0.22} variants={reveal} initial="hidden" animate="visible" className="mt-6 flex flex-nowrap items-center gap-x-2 text-[clamp(1.125rem,6vw,1.625rem)] font-extrabold tracking-[-0.055em] text-white sm:text-[1.75rem]">
+      <motion.div custom={0.22} variants={reveal} initial="hidden" animate="visible" className="hero-role mt-6 flex flex-nowrap items-center gap-x-2 text-[clamp(1.125rem,6vw,1.625rem)] font-extrabold tracking-[-0.055em] text-white sm:text-[1.75rem]">
         <span className="shrink-0">I&apos;m</span>
         <span className="min-w-0 flex-1 whitespace-nowrap bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text text-transparent sm:min-w-[330px] sm:flex-none">
           <TypeAnimation
@@ -43,7 +43,7 @@ export default function Hero() {
         </span>
       </motion.div>
 
-      <motion.div custom={0.32} variants={reveal} initial="hidden" animate="visible" className="mt-9 flex flex-wrap items-center gap-3">
+      <motion.div custom={0.32} variants={reveal} initial="hidden" animate="visible" className="hero-actions mt-9 flex flex-wrap items-center gap-3">
         <button
           type="button"
           aria-disabled="true"

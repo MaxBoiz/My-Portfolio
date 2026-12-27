@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { FaArrowUp, FaFacebookF, FaGithub, FaInstagram, FaLinkedinIn, FaTwitter } from "react-icons/fa";
 
 const links = [
@@ -11,16 +12,17 @@ const links = [
 
 export default function Contact() {
   return (
-    <section id="contact" className="relative scroll-mt-16 overflow-hidden">
-      <div className="contact-glow" />
-      <div className="section-shell relative z-10 py-28 sm:py-36">
+    <section id="contact" className="relative scroll-mt-16">
+      <div className="section-shell contact-heading relative">
+        <div className="orbital-dawn" aria-hidden="true">
+          <Image src="/orbit/sunrise.webp" alt="" fill unoptimized loading="lazy" />
+        </div>
         <div className="section-kicker"><span>03</span>Open channel</div>
-        <p className="mt-10 font-mono text-xs uppercase tracking-[0.22em] text-indigo-300">Transmitting from Vietnam</p>
-        <h2 className="section-title mt-4 max-w-5xl">
+        <h2 className="section-title mt-1">
           Have an idea worth building?
         </h2>
       </div>
-      <div className="section-shell relative z-10 flex flex-wrap gap-3 pb-6 sm:justify-end">
+      <div className="section-shell relative z-10 flex flex-wrap gap-3 pb-5 sm:justify-end">
         {links.map(([label, href, Icon, brand]) => (
           <a
             key={label}
@@ -36,7 +38,7 @@ export default function Contact() {
           </a>
         ))}
       </div>
-      <footer className="section-shell relative z-10 flex flex-col gap-4 border-t border-white/[0.08] py-7 text-[11px] uppercase tracking-[0.16em] text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+      <footer className="section-shell relative z-10 flex flex-col gap-4 border-t border-white/[0.08] py-7 text-[11px] uppercase tracking-[0.16em] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
         <span>© 2026 MaxBoy · Designed & engineered in Vietnam</span>
         <a href="#top" className="orbit-return flex items-center gap-2">
           <span className="orbit-return-copy">

@@ -9,6 +9,50 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 
+test("horizontal swipes navigate, vertical scrolls and small taps do not", () => {
+  const swipe = readFileSync(new URL("../components/swipe.ts", import.meta.url), "utf8");
+  const exports = {};
+  runInNewContext(ts.transpileModule(swipe, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText, { exports });
+  const move = (x, y, speed = 0) => exports.swipeStep({ offset: { x, y }, velocity: { x: speed } });
+  assert.equal(move(-60, 4), 1);
+  assert.equal(move(88, -18), -1);
+  assert.equal(move(-20, 0, -600), 1);
+  assert.equal(move(-51, 110, -500), 0);
+  assert.equal(move(6, 0, 900), 0);
+  assert.equal(move(26, 2, 18), 0);
+});
+
+test("technology names stay clear of the zoomed globe across a complete orbit", () => {
+  const orbit = readFileSync(new URL("../components/orbit.ts", import.meta.url), "utf8");
+  const exports = {};
+  runInNewContext(ts.transpileModule(orbit, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText, { exports });
+
+  // Viewport, available stage width, canvas, font and longest label in CSS pixels.
+  for (const [viewport, width, canvas, font, longest] of [
+    [320, 273, 218, 10, 56], [390, 343, 274, 11, 64], [640, 545, 500, 16, 94],
+    [768, 673, 500, 18, 106], [1024, 398, 398, 13, 76], [1280, 482, 482, 14.5, 86],
+    [1440, 543, 500, 18, 106], [1586, 561, 530, 18, 106],
+  ]) {
+    const bounds = exports.orbitBounds(width, viewport);
+    for (let degree = 0; degree < 360; degree++) {
+      for (const name of [longest, longest * 0.7, longest * 0.4]) {
+        const { x, y, dx, dy } = exports.starPosition(bounds, degree, name);
+        const context = `${viewport}px at ${degree} degrees`;
+        const half = name / 2;
+        assert.ok(x + dx - half >= -bounds.left - 0.01, context);
+        assert.ok(x + dx + half <= bounds.right + 0.01, context);
+        const distance = (a, b) => Math.hypot(Math.max(0, Math.abs(a) - half), Math.max(0, Math.abs(b) - font / 2));
+        assert.ok(distance(x + dx, y + dy) > canvas * 0.387, context);
+        assert.ok(distance(dx, dy) >= 4, context);
+      }
+    }
+  }
+});
+
 // Test sequence timing and cancellation without WebGL, a browser or real delays.
 function fixture() {
   let time = 0;

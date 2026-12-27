@@ -1,0 +1,145 @@
+.tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(230px, 1fr);
+  align-items: center;
+  gap: 32px;
+  padding: 24px 38px 32px;
+  background: radial-gradient(ellipse 36% 68% at 76% 56%, #21396782, transparent);
+  border-bottom: 1px solid #ffffff14;
+  touch-action: pan-y pinch-zoom;
+}
+.guide > p span {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 3px 6px;
+  border: 1px solid #67e8f947;
+  border-radius: 6px;
+  color: #99edfb;
+  font-size: 9px;
+}
+.guide h3 {
+  margin-top: 18px;
+  font-size: clamp(1.9rem, 4vw, 3.5rem);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+.copy { color: #a7b6cf; font-size: clamp(1rem, 1.6vw, 1.3rem); margin-top: 10px; }
+.steps { display: grid; gap: 5px; margin-top: 36px; }
+.tour button { cursor: pointer; transition: background-color .2s, border-color .2s; }
+.tour button:focus-visible { outline: 2px solid #8becff; outline-offset: 2px; }
+.steps button {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 56px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 8px 16px;
+  color: #bdc8df;
+  font-size: 18px;
+  font-weight: 600;
+}
+.steps button span { font: 16px ui-monospace, monospace; color: #96a4c2; }
+.steps button:hover, .model:hover { background-color: #ffffff09; }
+.steps [aria-pressed="true"] {
+  border-color: #8d98ff8c;
+  background: linear-gradient(100deg, #6668ef2b, #6468ed0b);
+  color: white;
+}
+.steps [aria-pressed="true"]::after {
+  content: "";
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #62f1ff;
+  box-shadow: 0 0 12px #22d3ee;
+}
+.phone {
+  width: min(100%, clamp(226px, 31vh, 284px));
+  justify-self: center;
+  border-radius: 38px;
+  padding: 3px;
+  background: linear-gradient(115deg, #fafbff, #474e5d 13%, #c3cce1 26%, #323645 52%, #adb4c7 73%, #323644 97%);
+  box-shadow: 0 20px 42px #0206179c, 0 0 36px #739dff1a;
+}
+.screen {
+  border: 5px solid #030407;
+  border-radius: 35px;
+  padding: 12px;
+  background: linear-gradient(155deg,#111725,#060810 64%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  aspect-ratio: .55;
+  gap: 10px;
+}
+.screen::before { content: ""; width: 30%; height: 14px; border-radius: 16px; background: #020204; align-self: center; }
+.screen h4 { text-align: center; font-size: 21px; font-weight: 750; letter-spacing: -.04em; }
+.content { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; flex: 1; grid-template-rows: auto 1fr; }
+.content[data-compare="true"] { grid-template-columns: 1fr; grid-template-rows: repeat(2,1fr); }
+.model {
+  border-radius: 13px;
+  border: 1px solid #ffffff1c;
+  background: radial-gradient(ellipse at 50% 110%, #293144, #121724 64%);
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.model[aria-pressed="true"] { border-color: #89c8faaf; color: #b9e4ff; }
+.content[data-compare="true"] .model { position: relative; display: flex; align-items: start; padding: 7px 10px; }
+.car {
+  display: block;
+  aspect-ratio: 2;
+  background: url("/missions/models.webp") center top / 100% auto no-repeat;
+  mix-blend-mode: screen;
+}
+.car[data-model="1"] { background-position: center bottom; }
+.model .car { position: absolute; inset: auto 0 1%; margin-inline: auto; max-height: calc(100% - 22px); }
+.feature { grid-column: 1 / -1; display: grid; align-content: center; gap: 14px; }
+.feature .car { margin: 0 -10px; }
+.feature p, .feature dl { font-size: 12px; }
+.feature p { display: flex; align-items: center; justify-content: center; gap: 7px; color: #cfdaed; }
+.feature i { width: 14px; height: 14px; border-radius: 100%; border: 1px solid #ffffff50; }
+.feature dl div { display: flex; justify-content: space-between; padding: 6px; border-top: 1px solid #ffffff12; }
+.feature dt { color: #a0b0c8; }
+.action {
+  min-height: 44px;
+  background: linear-gradient(115deg, #b8daff, #85ccff);
+  color: #050a13;
+  font-weight: 750;
+  font-size: 14px;
+  border-radius: 15px;
+}
+.action:hover { filter: brightness(1.08); }
+@media (prefers-reduced-motion: no-preference) {
+  .guide h3, .screen h4, .model .car {
+    animation: enter .32s cubic-bezier(.22,1,.36,1) both;
+  }
+  .model:nth-child(2) .car { animation-delay: .06s; }
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 760px) {
+  .tour {
+    grid-template-columns: minmax(0,1fr);
+    padding: 20px 16px 24px;
+    gap: 18px;
+    background: radial-gradient(ellipse 65% 46% at 50% 65%, #21396782, transparent);
+  }
+  .guide { text-align: center; }
+  .guide h3 { margin-top: 9px; font-size: 26px; }
+  .copy { font-size: 14px; margin-top: 4px; }
+  .steps { grid-template-columns: repeat(3, 1fr); margin: 14px auto 0; max-width: 440px; }
+  .steps button { justify-content: center; font-size: 13px; padding: 4px; min-height: 44px; line-height: 1.2; }
+  .steps button span, .steps [aria-pressed="true"]::after { display: none; }
+  .phone { width: min(100%, clamp(218px, 27dvh, 260px)); }
+}
+@media (max-width: 340px) {
+  .steps { gap: 1px; }
+  .steps button { font-size: 12px; }
+  .screen { padding: 9px; }
+}

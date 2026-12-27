@@ -1,0 +1,97 @@
+.deck { display: none; }
+
+@media (width < 64rem) {
+  .deck {
+    display: block;
+    max-width: 440px;
+    margin: clamp(28px, 8vw, 52px) auto 0;
+    isolation: isolate;
+  }
+  .stack { display: grid; padding-bottom: 21px; }
+  .card {
+    --accent: 129 183 255;
+    --row: 0%;
+    grid-area: 1 / 1;
+    min-width: 0;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(16px, 5.6vw, 28px);
+    border: 1px solid rgb(var(--accent) / 0.48);
+    border-radius: 24px;
+    transform-origin: center bottom;
+    background: radial-gradient(85% 67% at 50% 30%, rgb(var(--accent) / 0.14), transparent), #0a0e1a;
+    box-shadow: 0 6px 16px #02061780;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    cursor: grab;
+  }
+  .card[data-channel="web"] { --accent: 203 140 255; --row: 50%; }
+  .card[data-channel="systems"] { --accent: 94 234 195; --row: 100%; }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: linear-gradient(rgb(var(--accent) / .06) 1px, transparent 1px),
+                      linear-gradient(90deg, rgb(var(--accent) / .06) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(transparent, black 40%, transparent 76%);
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .top span:first-child, .kicker {
+    color: #c4d2e9;
+    font: 11px ui-monospace, monospace;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .top span:last-child {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    color: rgb(var(--accent));
+    border: 1px solid rgb(var(--accent) / .35);
+    border-radius: 50%;
+    background: rgb(var(--accent) / .07);
+  }
+  .art {
+    aspect-ratio: 2;
+    margin: 6px -5% 16px;
+    background: url("/missions/deck.webp") center var(--row) / 100% auto no-repeat;
+    mix-blend-mode: screen;
+  }
+  .kicker { font-family: inherit; font-weight: 700; letter-spacing: .18em; color: rgb(var(--accent)); }
+  .card h3 {
+    margin: 10px 0 16px;
+    font-size: clamp(1.28rem, 6.4vw, 1.85rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.04em;
+    overflow-wrap: anywhere;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+  .tags span {
+    padding: 6px 9px;
+    font: 10px ui-monospace, monospace;
+    border: 1px solid rgb(var(--accent) / .22);
+    border-radius: 24px;
+    color: #d0dbed;
+  }
+  .open {
+    margin-top: auto;
+    min-height: 44px;
+    color: #dfceff;
+    font: 600 12px ui-monospace, monospace;
+    border-radius: 32px;
+    border: 1px solid #c4a6ff;
+    cursor: pointer;
+  }
+  .copy { font-size: 14px; line-height: 1.5; color: #b8c5da; }
+  .dots { display: flex; justify-content: center; margin-top: 6px; }
+  .dots button { width: 44px; height: 44px; cursor: pointer; display: grid; place-items: center; }
+  .dots button::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #42495c; }
+  .dots button[aria-pressed="true"]::after { background: #c4a5fe; box-shadow: 0 0 12px #ac8aff60; }
+  .deck:focus-visible, .deck button:focus-visible { outline: 2px solid #96e5ff; outline-offset: 3px; }
+}
