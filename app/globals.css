@@ -596,7 +596,7 @@ body { margin: 0; overflow-x: clip; background: var(--background); color: var(--
     .globe-stage { width: 93%; left: -3%; }
   }
   #work { padding-top: min(5vw, 76px); }
-  #work > .section-title, #contact h2 { font-size: min(4.4vw, 66px); }
+  .section-title { font-size: min(4.4vw, 66px); }
   #work > .section-title { letter-spacing: -.036em; }
   .work-card-readout { font-size: clamp(8px, .77vw, 10px); }
   .work-card-readout-header { font-size: inherit; margin-bottom: .6em; }
@@ -605,7 +605,7 @@ body { margin: 0; overflow-x: clip; background: var(--background); color: var(--
   .work-card-status { padding-top: .8em; }
   .work-card-status-line { font-size: inherit; }
   #about { padding-top: min(4vw, 64px); }
-  #about h2 { font-size: min(3.55vw, 52px); line-height: 1; text-wrap: initial; }
+  #about h2 { width: 10em; line-height: 1; text-wrap: initial; }
   .terminal-card { padding: min(1.5vw, 22px); font-size: clamp(12px, 1.15vw, 15px); line-height: 1.35; border-radius: 14px; background: #060b16bf; }
   .terminal-answer { margin-top: 0; padding-left: 1.2em; }
   .contact-heading > p { font-size: clamp(10px, 1vw, 13px); }
