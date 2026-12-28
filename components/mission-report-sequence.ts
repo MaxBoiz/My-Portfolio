@@ -238,9 +238,10 @@ export function runMissionReportSequence(card: HTMLElement, onComplete: () => vo
   const interval = 420;
   const revealDuration = 120;
   tiles.forEach((tile, index) => {
+    // Keep the glyph stationary until the whole tile starts to spiral.
     play(tile.firstElementChild!, [
-      { opacity: 0, transform: 'scale(.96)' },
-      { opacity: 1, transform: 'scale(1)' },
+      { opacity: 0 },
+      { opacity: 1 },
     ], { delay: (index + 1) * interval, duration: revealDuration, easing: 'ease-out' });
   });
   later(beginVerification, tiles.length * interval + revealDuration);

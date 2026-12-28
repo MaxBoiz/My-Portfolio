@@ -175,13 +175,24 @@ test("normal mission sequence shows TEST and completes exactly once", () => {
   assert.ok(f.animations.every(animation => animation.cancelled));
 });
 
-test("TEST reveals in order and the same four tiles spiral into the center", () => {
+test("TEST letters fade in without moving before the spiral", () => {
+  const f = fixture();
+  const cleanup = f.run(f.card, () => {});
+  f.advance(1799);
+  for (const [i, tile] of f.tiles.entries()) {
+    const reveal = f.animations.find(a => a.target === tile.firstElementChild);
+    assert.equal(reveal.options.delay, (i + 1) * 420);
+    assert.deepEqual(Array.from(reveal.frames, frame => ({ ...frame })), [{ opacity: 0 }, { opacity: 1 }]);
+    assert.ok(!f.animations.some(a => a.target === tile));
+  }
+  cleanup();
+});
+
+test("the same four TEST tiles spiral into the center", () => {
   const f = fixture();
   const cleanup = f.run(f.card, () => {});
   f.advance(1800);
   for (const [i, tile] of f.tiles.entries()) {
-    const reveal = f.animations.find(a => a.target === tile.firstElementChild);
-    assert.equal(reveal.options.delay, (i + 1) * 420);
     const spiral = f.animations.find(a => a.target === tile);
     assert.equal(spiral.options.duration, 1550);
     assert.ok(spiral.frames.every(frame => !("filter" in frame)));
