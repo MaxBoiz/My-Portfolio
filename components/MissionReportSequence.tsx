@@ -22,7 +22,6 @@ export default function MissionReportSequence({ onComplete, onCancel }: {
       <section className={styles.stage} data-vault-entry>
         <header className={styles.copy} data-vault-copy>
           <h2>Opening mission report</h2>
-          <p>Preparing the selected mission.</p>
         </header>
         <div className={styles.otpWrap} data-vault-digits aria-hidden="true">
           {Array.from(missionCode, (letter, index) => (
@@ -33,7 +32,7 @@ export default function MissionReportSequence({ onComplete, onCancel }: {
         </div>
       </section>
       <section className={`${styles.stage} ${styles.stageVerify}`} data-vault-verify aria-hidden="true" aria-live="polite">
-        <header className={styles.copy} data-vault-copy><h2>Loading report...</h2><p>Bringing the mission into focus.</p></header>
+        <header className={styles.copy} data-vault-copy><h2>Loading report...</h2></header>
         <div className={styles.progressShell} data-vault-progress aria-hidden="true">
           <svg className={styles.progressRing} viewBox="0 0 120 120">
             <circle className={styles.progressTrack} cx="60" cy="60" r="47" />
@@ -44,12 +43,12 @@ export default function MissionReportSequence({ onComplete, onCancel }: {
         <div className={styles.successOrb} data-vault-success-orb aria-hidden="true"><span className={styles.checkMark} data-vault-check>✓</span></div>
       </section>
       <section className={`${styles.stage} ${styles.stageSuccess}`} data-vault-success aria-hidden="true" aria-live="polite">
-        <header className={styles.copy} data-vault-copy><h2>Report ready</h2><p>Opening your selected mission...</p></header>
+        <header className={styles.copy} data-vault-copy><h2>Report ready</h2></header>
         <div className={styles.successCore} data-vault-success-core aria-hidden="true"><span>✓</span></div>
         <div className={styles.verifiedPill} data-vault-pill>READY</div>
         <div className={styles.particles} data-vault-particles aria-hidden="true" />
       </section>
-      <footer className={styles.cardFooter} data-vault-footer><span>Mission / 01</span><span>Preparing...</span></footer>
+      <footer className={styles.cardFooter} data-vault-footer><span>Mission / 01</span><span>Preparing</span></footer>
     </div>
   );
 }

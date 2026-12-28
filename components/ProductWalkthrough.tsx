@@ -10,9 +10,9 @@ const models = [
 ];
 
 const steps = [
-  { label: "Browse", title: "Browse cars", copy: "Pick a model to explore." },
-  { label: "Compare", title: "Compare models", copy: "Select a car to see its details." },
-  { label: "View details", title: "Model details", copy: "Switch models to see another finish." },
+  { label: "Browse", title: "Browse cars", copy: "Pick a model to explore" },
+  { label: "Compare", title: "Compare models", copy: "Select a car to see its details" },
+  { label: "View details", title: "Model details", copy: "Switch models to see another finish" },
 ];
 
 export default function ProductWalkthrough() {

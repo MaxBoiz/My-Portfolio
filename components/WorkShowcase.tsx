@@ -15,7 +15,7 @@ const capabilities = [
     channel: "mobile" as SignalChannel,
     label: "Mobile engineering",
     title: "Vinfast Car Marketplace",
-    copy: "Cross-platform mobile experiences shaped around clear flows, responsive feedback, and the details people notice every day.",
+    copy: "Cross-platform mobile experiences shaped around clear flows, responsive feedback and the details people notice every day",
     tags: ["React Native", "Flutter", "Product thinking"],
     readout: [
       ["Mode", "Cross-platform"],
@@ -32,7 +32,7 @@ const capabilities = [
     channel: "web" as SignalChannel,
     label: "Web experiences",
     title: "Interfaces with a pulse",
-    copy: "Expressive web products where motion has a purpose, performance stays visible, and every screen earns its place.",
+    copy: "Expressive web products where motion has a purpose, performance stays visible and every screen earns its place",
     tags: ["Next.js", "TypeScript", "Motion"],
     readout: [
       ["Mode", "Realtime UI"],
@@ -49,7 +49,7 @@ const capabilities = [
     channel: "systems" as SignalChannel,
     label: "Systems & experiments",
     title: "Curiosity made useful",
-    copy: "APIs, prototypes, and small technical experiments that turn unfamiliar ideas into things you can actually use.",
+    copy: "APIs, prototypes and small technical experiments that turn unfamiliar ideas into things you can actually use",
     tags: ["Node.js", "APIs", "Prototyping"],
     readout: [
       ["Mode", "Prototype loop"],
@@ -318,7 +318,7 @@ export default function WorkShowcase() {
                 <div className="mission-report-main">
                   <motion.section variants={reportContentReveal} custom={1}>
                     <p className="mission-report-label">Mission brief</p>
-                    <p className="mission-report-lead">Cross-platform mobile experiences shaped around clear flows, responsive feedback, and the details people notice every day.</p>
+                    <p className="mission-report-lead">Cross-platform mobile experiences shaped around clear flows, responsive feedback and the details people notice every day</p>
                   </motion.section>
 
                   <motion.section variants={reportContentReveal} custom={2}>
