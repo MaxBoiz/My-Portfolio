@@ -9,12 +9,31 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 
-test("horizontal swipes navigate, vertical scrolls and small taps do not", () => {
+function loadSwipe() {
   const swipe = readFileSync(new URL("../components/swipe.ts", import.meta.url), "utf8");
   const exports = {};
   runInNewContext(ts.transpileModule(swipe, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   }).outputText, { exports });
+  return exports;
+}
+
+test("deck commits a horizontal drag at 70% in either direction before release", () => {
+  const { deckAutoStep } = loadSwipe();
+  for (const width of [280, 343, 440]) {
+    const threshold = width * 0.7;
+    for (const direction of [-1, 1]) {
+      const x = -direction * threshold;
+      assert.equal(deckAutoStep({ x: x + direction, y: 0 }, width), 0);
+      assert.equal(deckAutoStep({ x, y: 16 }, width), direction);
+      assert.equal(deckAutoStep({ x: x * 1.3, y: 0 }, width), direction);
+      assert.equal(deckAutoStep({ x, y: width }, width), 0);
+    }
+  }
+});
+
+test("horizontal swipes navigate, vertical scrolls and small taps do not", () => {
+  const exports = loadSwipe();
   const move = (x, y, speed = 0) => exports.swipeStep({ offset: { x, y }, velocity: { x: speed } });
   assert.equal(move(-60, 4), 1);
   assert.equal(move(88, -18), -1);

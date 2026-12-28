@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type MouseEventHandler } from "react
 import type { IconType } from "react-icons";
 import { useSignalInteraction, type SignalChannel } from "./ConnectedSignals";
 import styles from "./MissionDeck.module.css";
-import { deckStep, swipeStep } from "./swipe";
+import { deckAutoStep, deckStep, swipeStep } from "./swipe";
 import { useSwipeGuard } from "./useSwipeGuard";
 
 type Mission = {
@@ -27,6 +27,8 @@ export default function MissionDeck({ items, expanded, onOpen }: DeckProps) {
   const [index, setIndex] = useState(0);
   const [step, setStep] = useState(1);
   const settling = useRef(false);
+  // A finger can stay down after the next card has moved to the front.
+  const panCommitted = useRef(false);
   const width = useRef(1);
   const reduce = useReducedMotion();
   const guard = useSwipeGuard();
@@ -73,15 +75,22 @@ export default function MissionDeck({ items, expanded, onOpen }: DeckProps) {
     });
   }
 
-  function pan(_: PointerEvent, { offset: delta }: PanInfo) {
-    if (reduce || expanded || settling.current || Math.abs(delta.x) <= Math.abs(delta.y)) return;
-    const direction = delta.x < 0 ? 1 : -1;
-    if (direction !== step) setStep(direction);
-    offset.set(Math.max(-width.current, Math.min(width.current, delta.x)));
+  function pan(_: PointerEvent, { offset: delta, velocity }: PanInfo) {
+    if (panCommitted.current || expanded || settling.current || Math.abs(delta.x) <= Math.abs(delta.y)) return;
+    const autoStep = deckAutoStep(delta, width.current);
+    if (!reduce) {
+      const direction = delta.x < 0 ? 1 : -1;
+      if (!autoStep && direction !== step) setStep(direction);
+      offset.set(Math.max(-width.current, Math.min(width.current, delta.x)));
+    }
+    if (autoStep) {
+      panCommitted.current = true;
+      move(autoStep, velocity.x);
+    }
   }
 
   function endPan(event: PointerEvent, info: PanInfo) {
-    if (settling.current || expanded) return;
+    if (panCommitted.current || settling.current || expanded) return;
     const direction = event.type === "pointercancel" ? 0 : swipeStep(info);
     if (direction) move(direction, info.velocity.x);
     else if (offset.get()) animate(offset, 0, { type: "spring", stiffness: 410, damping: 36 });
@@ -106,6 +115,7 @@ export default function MissionDeck({ items, expanded, onOpen }: DeckProps) {
         className={styles.stack}
         {...guard}
         onPanStart={() => {
+          panCommitted.current = false;
           if (settling.current || expanded) return;
           width.current = deck.current?.clientWidth || 1;
           offset.stop();

@@ -6,6 +6,12 @@ export function deckStep(index: number, target: number, count: number) {
   return forward > count / 2 ? forward - count : forward;
 }
 
+// The front card starts fading at 55%. Commit while the finger is still down.
+export function deckAutoStep({ x, y }: PanInfo["offset"], width: number) {
+  if (width <= 0 || Math.abs(x) <= Math.abs(y) || Math.abs(x) < width * 0.7) return 0;
+  return x < 0 ? 1 : -1;
+}
+
 // Ignore vertical scrolls and small movements while tapping a control.
 export function swipeStep({ offset, velocity }: Pick<PanInfo, "offset" | "velocity">) {
   const distance = Math.abs(offset.x);
