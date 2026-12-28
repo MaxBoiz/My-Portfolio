@@ -1,8 +1,7 @@
 import styles from "./MissionReportSequence.module.css";
 
-type OrbitDigit = { el: HTMLDivElement; x: number; y: number; w: number; h: number };
+export const missionCode = "TEST";
 
-// Ported from secure-vault-rebuild-v3/script.js: original timings and trajectory.
 // The sequence is decorative and does not perform authentication or a download.
 export function runMissionReportSequence(card: HTMLElement, onComplete: () => void) {
   function required<T extends Element>(selector: string): T {
@@ -12,9 +11,8 @@ export function runMissionReportSequence(card: HTMLElement, onComplete: () => vo
   }
 
   const entryStage = required<HTMLElement>("[data-vault-entry]");
-  const inputs = [...card.querySelectorAll<HTMLInputElement>("[data-vault-digit]")];
-  const otpWrap = required<HTMLElement>("[data-vault-digits]");
-  const orbitZone = required<HTMLElement>("[data-vault-orbit]");
+  const tiles = [...card.querySelectorAll<HTMLElement>("[data-vault-digit]")];
+  const row = required<HTMLElement>("[data-vault-digits]");
   const cardFooter = required<HTMLElement>("[data-vault-footer]");
   const progressValue = required<SVGCircleElement>("[data-vault-progress-value]");
   const progressNumber = required<HTMLElement>("[data-vault-progress-number]");
@@ -28,19 +26,6 @@ export function runMissionReportSequence(card: HTMLElement, onComplete: () => vo
   let timers: ReturnType<typeof setTimeout>[] = [];
   let animationFrame = 0;
   let activeAnimations: Animation[] = [];
-  const ease = {
-    outCubic: (t: number) => 1 - Math.pow(1 - t, 3),
-    inOutCubic: (t: number) => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2,
-    outQuint: (t: number) => 1 - Math.pow(1 - t, 5),
-    inQuint: (t: number) => t*t*t*t*t,
-  };
-
-  function lerp(a: number, b: number, t: number) { return a + (b - a) * t; }
-  function rotatePoint(x: number, y: number, angle: number) {
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    return { x: x * cos - y * sin, y: x * sin + y * cos };
-  }
 
   function later(fn: () => void, delay: number) {
     const id = setTimeout(fn, delay);
@@ -58,122 +43,44 @@ export function runMissionReportSequence(card: HTMLElement, onComplete: () => vo
     activeAnimations.push(a);
     return a;
   }
-  function createOrbitDigits() {
-    orbitZone.replaceChildren();
-    const cardRect = card.getBoundingClientRect();
-    return inputs.map((input,index) => {
-      const r = input.getBoundingClientRect();
-      const d = document.createElement('div');
-      d.className = styles.orbitDigit;
-      d.textContent = input.value;
-      d.dataset.index = String(index);
-      d.style.left = `${r.left - cardRect.left}px`;
-      d.style.top = `${r.top - cardRect.top}px`;
-      d.style.width = `${r.width}px`;
-      d.style.height = `${r.height}px`;
-      orbitZone.appendChild(d);
-      return { el:d, x:r.left-cardRect.left, y:r.top-cardRect.top, w:r.width, h:r.height };
-    });
-  }
-
   function beginVerification() {
     if (state !== 'entry') return;
     state = 'scatter';
-    inputs.forEach(i => i.blur());
-    const clones = createOrbitDigits();
 
-    // The source video spends ~1.55 s on a continuous spiral before verification.
-    play(otpWrap,
-      [{opacity:1, transform:'translate3d(-50%,0,0) scale(1)'},{opacity:0, transform:'translate3d(-50%,0,0) scale(.985)'}],
-      { duration:120, easing:'ease-out' }
-    );
+    // Measure the stationary row once. Keep the same tiles for the entire spiral.
+    const bounds = row.getBoundingClientRect();
+    const rects = tiles.map(tile => tile.getBoundingClientRect());
+    const duration = 1550;
+    tiles.forEach((tile, index) => {
+      const rect = rects[index];
+      const center = bounds.left + bounds.width / 2 - (rect.left + rect.width / 2);
+      const x = index % 2 ? 38 : -38;
+      const y = index < 2 ? -24 : 24;
+      const sign = index % 2 ? -1 : 1;
+
+      // Matching transform lists let the browser interpolate the arc itself.
+      // The second rotation controls the tile's own spin independently.
+      function pose(dx: number, angle: number, radius: number, spin: number, scale: number) {
+        return [
+          `translate3d(${dx}px,0,0) rotate(${angle}deg)`,
+          `translate3d(${x * radius}px,${y * radius}px,0)`,
+          `rotate(${sign * spin - angle}deg) scale(${scale})`,
+        ].join(" ");
+      }
+
+      play(tile, [
+        { offset: 0, transform: pose(0, 0, 0, 0, 1), opacity: 1, easing: 'cubic-bezier(.42,0,.58,1)' },
+        { offset: .36, transform: pose(center, 0, 1, 18, .98), opacity: 1, easing: 'cubic-bezier(.38,0,.62,.68)' },
+        { offset: .84, transform: pose(center, 279, .52, 210, .78), opacity: 1, easing: 'cubic-bezier(.33,.32,.65,1)' },
+        { offset: 1, transform: pose(center, 369, 0, 270, .14), opacity: 0 },
+      ], { duration });
+    });
+
     play(cardFooter,
       [{opacity:1, transform:'translateY(0)'},{opacity:.42, transform:'translateY(2px)'}],
       { duration:500, easing:'cubic-bezier(.22,.8,.2,1)' }
     );
-
-    animateSpiral(clones, 1550, () => showVerifyStage());
-  }
-
-  function animateSpiral(clones: OrbitDigit[], duration: number, done: () => void) {
-    const cardRect = card.getBoundingClientRect();
-    const centerX = cardRect.width / 2;
-    const centerY = 255;
-    const start = performance.now();
-    const initial = clones.map(c => ({
-      ...c,
-      cx: c.x + c.w / 2,
-      cy: c.y + c.h / 2,
-    }));
-
-    // A clear centred cluster works better than blending directly into orbit.
-    const clusterOffsets = [
-      { x: -38, y: -24 },
-      { x:  38, y: -24 },
-      { x: -38, y:  24 },
-      { x:  38, y:  24 },
-    ];
-
-    function frame(now: number) {
-      if (state !== 'scatter') return;
-      const raw = Math.min(1, (now - start) / duration);
-
-      initial.forEach((c, i) => {
-        const offset = clusterOffsets[i] || { x: 0, y: 0 };
-        let desiredCx = c.cx;
-        let desiredCy = c.cy;
-        let spin = 0;
-        let scale = 1;
-        let opacity = 1;
-        let blur = 0;
-
-        if (raw <= 0.36) {
-          // Phase 1: gather from the row into a tight cluster around the centre.
-          const t1 = ease.inOutCubic(raw / 0.36);
-          desiredCx = lerp(c.cx, centerX + offset.x, t1);
-          desiredCy = lerp(c.cy, centerY + offset.y, t1);
-          spin = lerp(0, (i % 2 ? -18 : 18), t1);
-          scale = lerp(1, 0.98, t1);
-        } else if (raw <= 0.84) {
-          // Phase 2: once centred, rotate the whole cluster around a shared centre.
-          const t2 = ease.inOutCubic((raw - 0.36) / 0.48);
-          const angle = t2 * Math.PI * 1.55;
-          const shrink = lerp(1, 0.52, t2);
-          const rotated = rotatePoint(offset.x * shrink, offset.y * shrink, angle);
-          desiredCx = centerX + rotated.x;
-          desiredCy = centerY + rotated.y;
-          spin = lerp((i % 2 ? -18 : 18), (i % 2 ? -1 : 1) * 210, t2);
-          scale = lerp(0.98, 0.78, t2);
-        } else {
-          // Phase 3: collapse the rotating cluster into the exact centre.
-          const t3 = ease.inQuint((raw - 0.84) / 0.16);
-          const angle = Math.PI * 1.55 + t3 * Math.PI * 0.5;
-          const shrink = lerp(0.52, 0.10, t3);
-          const rotated = rotatePoint(offset.x * shrink, offset.y * shrink, angle);
-          desiredCx = centerX + rotated.x * (1 - t3);
-          desiredCy = centerY + rotated.y * (1 - t3);
-          spin = lerp((i % 2 ? -1 : 1) * 210, (i % 2 ? -1 : 1) * 270, t3);
-          scale = lerp(0.78, 0.14, t3);
-          opacity = 1 - ease.outCubic(t3);
-          blur = 2.2 * t3;
-        }
-
-        const tx = desiredCx - c.cx;
-        const ty = desiredCy - c.cy;
-        c.el.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${spin}deg) scale(${Math.max(0.12, scale)})`;
-        c.el.style.opacity = String(Math.max(0, opacity));
-        c.el.style.filter = `blur(${blur}px)`;
-      });
-
-      if (raw < 1) {
-        animationFrame = requestAnimationFrame(frame);
-      } else {
-        orbitZone.replaceChildren();
-        done();
-      }
-    }
-
-    animationFrame = requestAnimationFrame(frame);
+    later(showVerifyStage, duration);
   }
 
   function showVerifyStage() {
@@ -328,17 +235,15 @@ export function runMissionReportSequence(card: HTMLElement, onComplete: () => vo
   }
 
 
-  // Same auto-fill as the reference's ?demo=1; no OTP input is required.
-  const demoCode = "TEST";
-  demoCode.split("").forEach((character, index) => {
-    later(() => {
-      if (state !== "entry") return;
-      inputs.forEach(input => input.classList.remove(styles.active));
-      inputs[index].value = character;
-      inputs[index].classList.add(styles.filled, styles.active);
-      if (index === demoCode.length - 1) later(beginVerification, 120);
-    }, 420 + index * 420);
+  const interval = 420;
+  const revealDuration = 120;
+  tiles.forEach((tile, index) => {
+    play(tile.firstElementChild!, [
+      { opacity: 0, transform: 'scale(.96)' },
+      { opacity: 1, transform: 'scale(1)' },
+    ], { delay: (index + 1) * interval, duration: revealDuration, easing: 'ease-out' });
   });
+  later(beginVerification, tiles.length * interval + revealDuration);
 
   return () => {
     state = "cancelled";
@@ -346,12 +251,7 @@ export function runMissionReportSequence(card: HTMLElement, onComplete: () => vo
     stopAnimations();
     card.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
     card.classList.remove(styles.isSuccess);
-    orbitZone.replaceChildren();
     particles.replaceChildren();
-    inputs.forEach(input => {
-      input.value = "";
-      input.classList.remove(styles.filled, styles.active);
-    });
     verifyStage.style.visibility = "hidden";
     successStage.style.visibility = "hidden";
     verifyStage.setAttribute("aria-hidden", "true");

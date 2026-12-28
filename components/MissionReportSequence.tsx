@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { FaTimes } from "react-icons/fa";
 import styles from "./MissionReportSequence.module.css";
-import { runMissionReportSequence } from "./mission-report-sequence";
+import { missionCode, runMissionReportSequence } from "./mission-report-sequence";
 
 export default function MissionReportSequence({ onComplete, onCancel }: {
   onComplete: () => void;
@@ -25,11 +25,12 @@ export default function MissionReportSequence({ onComplete, onCancel }: {
           <p>Preparing the selected mission.</p>
         </header>
         <div className={styles.otpWrap} data-vault-digits aria-hidden="true">
-          {[0, 1, 2, 3].map(index => (
-            <input key={index} className={styles.otpInput} data-vault-digit readOnly tabIndex={-1} aria-label={`Sequence character ${index + 1}`} />
+          {Array.from(missionCode, (letter, index) => (
+            <span key={index} className={styles.tile} data-vault-digit>
+              <span className={styles.letter}>{letter}</span>
+            </span>
           ))}
         </div>
-        <div className={styles.orbitZone} data-vault-orbit aria-hidden="true" />
       </section>
       <section className={`${styles.stage} ${styles.stageVerify}`} data-vault-verify aria-hidden="true" aria-live="polite">
         <header className={styles.copy} data-vault-copy><h2>Loading report...</h2><p>Bringing the mission into focus.</p></header>

@@ -97,7 +97,6 @@ function fixture() {
       this.rect = rect;
       this.style = {};
       this.dataset = {};
-      this.value = "";
       this.children = [];
       this.selectors = new Map();
       const classes = new Set();
@@ -107,24 +106,22 @@ function fixture() {
       if (!this.selectors.has(selector)) this.selectors.set(selector, new Element());
       return this.selectors.get(selector);
     }
-    querySelectorAll() { return inputs; }
+    querySelectorAll() { return tiles; }
     getBoundingClientRect() { return this.rect; }
     setAttribute() {}
-    blur() {}
     replaceChildren() { this.children = []; }
     appendChild(child) { this.children.push(child); }
     getAnimations() { return animations; }
-    animate() {
-      const animation = { cancelled: false, cancel() { this.cancelled = true; } };
+    animate(frames, options) {
+      const animation = { target: this, frames, options, cancelled: false, cancel() { this.cancelled = true; } };
       animations.push(animation);
       return animation;
     }
   }
 
   const card = new Element();
-  const inputs = Array.from({ length: 4 }, (_, index) => new Element({ left: 45 + index * 70, top: 220, width: 57, height: 66 }));
   const exports = {};
-  const styles = { orbitDigit: "orbitDigit", active: "active", filled: "filled", isSuccess: "isSuccess", particle: "particle" };
+  const styles = { isSuccess: "isSuccess", particle: "particle" };
   runInNewContext(compiled, {
     exports,
     require: (name) => {
@@ -139,8 +136,15 @@ function fixture() {
     cancelAnimationFrame: cancel,
   });
 
+  card.querySelector("[data-vault-digits]").rect = { left: 0, top: 220, width: 255, height: 66 };
+  const tiles = Array.from(exports.missionCode, (letter, index) => {
+    const tile = new Element({ left: index * 66, top: 220, width: 57, height: 66 });
+    tile.firstElementChild = new Element();
+    tile.firstElementChild.textContent = letter;
+    return tile;
+  });
   return {
-    card, inputs, animations, pending,
+    card, tiles, animations, pending,
     run: exports.runMissionReportSequence,
     advance(duration) {
       const end = time + duration;
@@ -163,12 +167,30 @@ test("normal mission sequence shows TEST and completes exactly once", () => {
   let completed = 0;
   const cleanup = f.run(f.card, () => completed++);
   f.advance(10000);
-  assert.deepEqual(f.inputs.map(input => input.value), ["T", "E", "S", "T"]);
+  assert.deepEqual(f.tiles.map(tile => tile.firstElementChild.textContent), ["T", "E", "S", "T"]);
   assert.equal(completed, 1);
   assert.ok(f.animations.length > 0);
   assert.equal(f.pending.size, 0);
   cleanup();
   assert.ok(f.animations.every(animation => animation.cancelled));
+});
+
+test("TEST reveals in order and the same four tiles spiral into the center", () => {
+  const f = fixture();
+  const cleanup = f.run(f.card, () => {});
+  f.advance(1800);
+  for (const [i, tile] of f.tiles.entries()) {
+    const reveal = f.animations.find(a => a.target === tile.firstElementChild);
+    assert.equal(reveal.options.delay, (i + 1) * 420);
+    const spiral = f.animations.find(a => a.target === tile);
+    assert.equal(spiral.options.duration, 1550);
+    assert.ok(spiral.frames.every(frame => !("filter" in frame)));
+    assert.equal(spiral.frames[0].opacity, 1);
+    const last = spiral.frames.at(-1);
+    assert.equal(last.opacity, 0);
+    assert.ok(last.transform.startsWith(`translate3d(${99 - i * 66}px,0,0)`));
+  }
+  cleanup();
 });
 
 test("closing during the spiral cancels frames, timers and completion", () => {
