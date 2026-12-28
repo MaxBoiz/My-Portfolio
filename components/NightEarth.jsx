@@ -31,9 +31,9 @@ function nightSurface(shader) {
 function createSurface() {
   const material = new MeshPhongMaterial();
   material.onBeforeCompile = nightSurface;
-  function loadClouds() {
+  function loadClouds(url) {
     // Grayscale alpha from three-globe/example/clouds (turban/webgl-earth), sampled as linear data.
-    const clouds = new TextureLoader().load("/orbit/clouds.webp");
+    const clouds = new TextureLoader().load(url);
     material.specularMap = clouds;
     material.needsUpdate = true;
     return () => {
@@ -44,9 +44,12 @@ function createSurface() {
   return { material, loadClouds };
 }
 
-export default function NightEarth({ globeRef, ...props }) {
+export default function NightEarth({ globeRef, cloudMap, ...props }) {
   const { material, loadClouds } = useMemo(() => createSurface(), []);
-  useEffect(() => loadClouds(), [loadClouds]);
+  useEffect(() => loadClouds(cloudMap), [cloudMap, loadClouds]);
+
+  // Download the module during hydration, but never create a zero-size canvas.
+  if (!props.width) return null;
 
   return (
     <Globe
@@ -54,7 +57,6 @@ export default function NightEarth({ globeRef, ...props }) {
       ref={globeRef}
       animateIn={false}
       globeMaterial={material}
-      globeImageUrl="/orbit/earth-night.jpg"
       globeCurvatureResolution={2}
       atmosphereColor="#356bff"
       atmosphereAltitude={0.11}

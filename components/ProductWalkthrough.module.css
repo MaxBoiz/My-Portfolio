@@ -92,13 +92,24 @@
 .car {
   display: block;
   aspect-ratio: 2;
-  background: url("/missions/models.webp") center top / 100% auto no-repeat;
-  mix-blend-mode: screen;
+  /* Composite the black-backed sprite with its own base before animating it.
+     A transformed parent can isolate mix-blend-mode from the phone screen. */
+  background: #070a12 url("/missions/models.webp") center top / 100% auto no-repeat;
+  background-blend-mode: screen;
+  mask-image: radial-gradient(ellipse 50% 50%, black 88%, transparent 100%);
 }
 .car[data-model="1"] { background-position: center bottom; }
-.model .car { position: absolute; inset: auto 0 1%; margin-inline: auto; max-height: calc(100% - 22px); }
+.model .car {
+  position: absolute;
+  inset: auto 0 1%;
+  margin-inline: auto;
+  max-height: calc(100% - 22px);
+  background-color: #121724;
+}
 .feature { grid-column: 1 / -1; display: grid; align-content: center; gap: 14px; }
-.feature .car { margin: 0 -10px; }
+.preview { display: grid; margin: 0 -10px; }
+.preview .car { grid-area: 1 / 1; }
+.preview .car[data-active="false"] { opacity: 0; }
 .feature p, .feature dl { font-size: 12px; }
 .feature p { display: flex; align-items: center; justify-content: center; gap: 7px; color: #cfdaed; }
 .feature i { width: 14px; height: 14px; border-radius: 100%; border: 1px solid #ffffff50; }
@@ -114,6 +125,7 @@
 }
 .action:hover { filter: brightness(1.08); }
 @media (prefers-reduced-motion: no-preference) {
+  .preview .car { transition: opacity 160ms ease-in-out; }
   .guide h3, .screen h4, .model .car {
     animation: enter .32s cubic-bezier(.22,1,.36,1) both;
   }

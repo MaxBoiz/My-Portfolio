@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { swipeStep } from "./swipe";
 import { useSwipeGuard } from "./useSwipeGuard";
@@ -18,7 +18,6 @@ const steps = [
 export default function ProductWalkthrough() {
   const [step, setStep] = useState(0);
   const [model, setModel] = useState(0);
-  const reduce = useReducedMotion();
   const guard = useSwipeGuard();
   const active = models[model];
   const current = steps[step];
@@ -34,7 +33,9 @@ export default function ProductWalkthrough() {
       className={styles.tour}
       aria-label="Product walkthrough demo"
       {...guard}
-      onPanEnd={(_, info) => navigate(step + swipeStep(info))}
+      onPanEnd={(event, info) => {
+        if (event.type !== "pointercancel") navigate(step + swipeStep(info));
+      }}
       onKeyDown={(event) => {
         if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
         event.preventDefault();
@@ -74,21 +75,19 @@ export default function ProductWalkthrough() {
               </button>
             ))}
             {!compare && (
-              <motion.div
-                key={active.name + step}
-                className={styles.feature}
-                initial={reduce ? false : { opacity: 0, x: 16 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.25 }}
-              >
-                <span className={styles.car} data-model={model} role="img" aria-label={active.color + " " + active.name} />
+              <div className={styles.feature}>
+                <div className={styles.preview} role="img" aria-label={active.color + " " + active.name}>
+                  {models.map((car, i) => (
+                    <span key={car.name} className={styles.car} data-model={i} data-active={model === i} />
+                  ))}
+                </div>
                 {details ? (
                   <dl>
                     <div><dt>Body</dt><dd>{active.body}</dd></div>
                     <div><dt>Finish</dt><dd>{active.color}</dd></div>
                   </dl>
                 ) : <p><i style={{ background: active.paint }} />{active.color}</p>}
-              </motion.div>
+              </div>
             )}
           </div>
           <button className={styles.action} type="button" onClick={() => navigate((step + 1) % steps.length)}>

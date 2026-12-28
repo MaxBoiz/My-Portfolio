@@ -1,9 +1,9 @@
-import { motion, useReducedMotion, type PanInfo } from "framer-motion";
-import { useRef, useState, type MouseEventHandler } from "react";
+import { animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from "framer-motion";
+import { useLayoutEffect, useRef, useState, type MouseEventHandler } from "react";
 import type { IconType } from "react-icons";
 import { useSignalInteraction, type SignalChannel } from "./ConnectedSignals";
 import styles from "./MissionDeck.module.css";
-import { swipeStep } from "./swipe";
+import { deckStep, swipeStep } from "./swipe";
 import { useSwipeGuard } from "./useSwipeGuard";
 
 type Mission = {
@@ -25,29 +25,66 @@ type DeckProps = {
 
 export default function MissionDeck({ items, expanded, onOpen }: DeckProps) {
   const [index, setIndex] = useState(0);
-  const [leaving, setLeaving] = useState<{ step: number; x: number } | null>(null);
+  const [step, setStep] = useState(1);
+  const settling = useRef(false);
+  const width = useRef(1);
   const reduce = useReducedMotion();
   const guard = useSwipeGuard();
   const { signalInteraction } = useSignalInteraction();
   const deck = useRef<HTMLDivElement>(null);
   const current = items[index];
 
-  function move(step: number) {
-    if (!step || expanded || leaving) return;
+  // One motion value drives the whole stack. No competing drag snap-back
+  // or React state updates on each frame of a swipe.
+  const offset = useMotionValue(0);
+  const progress = useTransform(offset, (x) => Math.min(1, Math.abs(x) / width.current));
+  const rotate = useTransform(offset, (x) => 6 * x / width.current);
+  const opacity = useTransform(progress, [0, 0.55, 1], [1, 1, 0]);
+  const lift = useTransform(progress, [0, 0.88], [10, 0]);
+  const scale = useTransform(progress, [0, 0.88], [0.953, 1]);
+  const backLift = useTransform(lift, (y) => y + 10);
+  const backScale = useTransform(scale, (s) => s - 0.047);
+
+  useLayoutEffect(() => {
+    offset.jump(0);
+    settling.current = false;
+    return () => offset.stop();
+  }, [index, offset]);
+
+  function move(direction: number, velocity = 0) {
+    if (!direction || expanded || settling.current) return;
     if (deck.current?.querySelector("article:not([inert])")?.contains(document.activeElement)) {
       deck.current.focus({ preventScroll: true });
     }
-    const width = deck.current?.clientWidth ?? 0;
-    setLeaving({ step, x: reduce ? 0 : -Math.sign(step) * width * 1.15 });
+    const next = (index + direction + items.length) % items.length;
+    if (reduce) {
+      setIndex(next);
+      return;
+    }
+    settling.current = true;
+    setStep(Math.sign(direction));
+    width.current = deck.current?.clientWidth || 1;
+    const target = -Math.sign(direction) * width.current * 1.08;
+    const distance = Math.abs(target - offset.get());
+    animate(offset, target, {
+      duration: Math.max(0.12, Math.min(0.32, distance / Math.max(width.current * 3, Math.abs(velocity)))),
+      ease: [0.22, 0.61, 0.36, 1],
+      onComplete: () => setIndex(next),
+    });
   }
 
-  function advance(step: number) {
-    setLeaving(null);
-    setIndex((i) => (i + step + items.length) % items.length);
+  function pan(_: PointerEvent, { offset: delta }: PanInfo) {
+    if (reduce || expanded || settling.current || Math.abs(delta.x) <= Math.abs(delta.y)) return;
+    const direction = delta.x < 0 ? 1 : -1;
+    if (direction !== step) setStep(direction);
+    offset.set(Math.max(-width.current, Math.min(width.current, delta.x)));
   }
 
-  function endDrag(_: PointerEvent | TouchEvent | MouseEvent, info: PanInfo) {
-    move(swipeStep(info));
+  function endPan(event: PointerEvent, info: PanInfo) {
+    if (settling.current || expanded) return;
+    const direction = event.type === "pointercancel" ? 0 : swipeStep(info);
+    if (direction) move(direction, info.velocity.x);
+    else if (offset.get()) animate(offset, 0, { type: "spring", stiffness: 410, damping: 36 });
   }
 
   return (
@@ -65,11 +102,20 @@ export default function MissionDeck({ items, expanded, onOpen }: DeckProps) {
         move(event.key === "ArrowRight" ? 1 : -1);
       }}
     >
-      <div className={styles.stack} {...guard}>
+      <motion.div
+        className={styles.stack}
+        {...guard}
+        onPanStart={() => {
+          if (settling.current || expanded) return;
+          width.current = deck.current?.clientWidth || 1;
+          offset.stop();
+        }}
+        onPan={pan}
+        onPanEnd={endPan}
+      >
         {items.map((item, i) => {
-          const depth = (i - index + items.length) % items.length;
+          const depth = ((i - index) * step + items.length) % items.length;
           const front = depth === 0;
-          const outgoing = front && leaving;
           const Icon = item.icon;
           return (
             <motion.article
@@ -78,25 +124,14 @@ export default function MissionDeck({ items, expanded, onOpen }: DeckProps) {
               data-channel={item.channel}
               inert={!front}
               aria-label={item.title}
-              style={{ zIndex: items.length - depth }}
-              initial={false}
-              animate={outgoing
-                ? { x: outgoing.x, rotate: reduce ? 0 : -12 * Math.sign(outgoing.step), opacity: 0 }
-                : { x: 0, y: depth * 10, scale: 1 - depth * 0.047, rotate: 0, opacity: 1 }}
-              transition={reduce ? { duration: 0.08 } : outgoing
-                ? { duration: 0.24, ease: "easeOut" }
-                : { type: "spring", stiffness: 340, damping: 30, x: { duration: 0 }, rotate: { duration: 0 } }}
-              onAnimationComplete={(target) => {
-                if (outgoing && typeof target === "object" && "opacity" in target && target.opacity === 0) {
-                  advance(outgoing.step);
-                }
+              style={{
+                zIndex: items.length - depth,
+                x: front ? offset : 0,
+                rotate: front ? rotate : 0,
+                opacity: front ? opacity : 1,
+                y: front ? 0 : depth === 1 ? lift : backLift,
+                scale: front ? 1 : depth === 1 ? scale : backScale,
               }}
-              drag={front && !expanded && !outgoing ? "x" : false}
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={reduce ? 0 : 0.85}
-              dragMomentum={false}
-              whileDrag={reduce ? undefined : { rotate: -5, cursor: "grabbing" }}
-              onDragEnd={endDrag}
               {...signalInteraction(item.channel, "deck-" + item.channel)}
             >
               <div className={styles.top}>
@@ -113,7 +148,7 @@ export default function MissionDeck({ items, expanded, onOpen }: DeckProps) {
                 <button
                   data-report-trigger
                   type="button"
-                  onClick={outgoing ? undefined : onOpen}
+                  onClick={(event) => { if (!settling.current) onOpen(event); }}
                   aria-haspopup="dialog"
                   aria-controls="mission-report-dialog"
                   aria-expanded={expanded}
@@ -123,7 +158,7 @@ export default function MissionDeck({ items, expanded, onOpen }: DeckProps) {
             </motion.article>
           );
         })}
-      </div>
+      </motion.div>
       <div className={styles.dots}>
         {items.map((item, i) => (
           <button
@@ -131,7 +166,7 @@ export default function MissionDeck({ items, expanded, onOpen }: DeckProps) {
             type="button"
             aria-label={`Show mission ${item.number}: ${item.title}`}
             aria-pressed={index === i}
-            onClick={() => move(i - index)}
+            onClick={() => move(deckStep(index, i, items.length))}
           />
         ))}
       </div>

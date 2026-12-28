@@ -1,14 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
+import { preload } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import type { GlobeMethods } from "react-globe.gl";
 import { useConnectedSignals } from "./ConnectedSignals";
 import TechOrbit from "./TechOrbit";
 import signalStyles from "./ConnectedSignals.module.css";
 
 const Globe = dynamic(() => import("./NightEarth"), { ssr: false });
+const nightMap = "/orbit/earth-night.jpg";
+const cloudMap = "/orbit/clouds.webp";
 
 const arcsData = [
   { startLat: 48.8566, startLng: 2.3522, endLat: 40.7128, endLng: -74.006 },
@@ -44,11 +47,17 @@ const pointRadius = (city: typeof pointsData[number]) => vietnamCities.includes(
 const ringColor = () => ["#e0ffff", "#73f5ff", "rgba(50,210,255,0.9)", "rgba(50,165,255,0)"];
 
 export default function GlobeComponent() {
+  // Match TextureLoader's anonymous CORS mode so it reuses these requests.
+  preload(nightMap, { as: "image", crossOrigin: "anonymous" });
+  preload(cloudMap, { as: "image", crossOrigin: "anonymous", fetchPriority: "low" });
+
   const { activeSignal } = useConnectedSignals();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
 
   const canvasSlotRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(0);
+  const [ready, setReady] = useState(false);
+  const revealFrame = useRef(0);
   const zoomTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isZoomed, setIsZoomed] = useState(false);
@@ -71,8 +80,16 @@ export default function GlobeComponent() {
 
   useEffect(() => {
     return () => {
+      cancelAnimationFrame(revealFrame.current);
       if (zoomTimerRef.current) clearTimeout(zoomTimerRef.current);
     };
+  }, []);
+
+  const revealGlobe = useCallback(() => {
+    // Wait for the first textured WebGL frame before fading out the still.
+    revealFrame.current = requestAnimationFrame(() => {
+      revealFrame.current = requestAnimationFrame(() => setReady(true));
+    });
   }, []);
 
   // The texture can finish before React attaches the imperative ref.
@@ -89,7 +106,7 @@ export default function GlobeComponent() {
 
   // 🔥 CLICK ZOOM
   const handleClick = () => {
-    if (!globeRef.current) return;
+    if (!ready || !globeRef.current) return;
 
     const controls = globeRef.current.controls();
     controls.autoRotate = false;
@@ -117,58 +134,60 @@ export default function GlobeComponent() {
 
       <TechOrbit />
 
-      {/* Globe */}
-      <div ref={canvasSlotRef} className="flex aspect-square w-4/5 max-w-[500px] min-[1500px]:max-w-[530px] items-center justify-center sm:w-full">
-        {size > 0 && (
-          <motion.div
-            onClick={handleClick}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                handleClick();
-              }
-            }}
-            className="globe-interaction flex cursor-pointer items-center justify-center"
-            role="button"
-            tabIndex={0}
-            aria-label={isZoomed ? "Zoom globe out" : "Zoom globe in"}
-            aria-pressed={isZoomed}
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1.2, ease: "easeOut" }}
-            style={{
-              width: size,
-              height: size,
-              clipPath: "circle(50%)",
-              overflow: "hidden",
-            }}
-          >
-            <Globe
-              globeRef={bindGlobe}
-              width={size}
-              height={size}
-              backgroundColor="rgba(0,0,0,0)"
-              arcsData={arcsData}
-              arcColor={arcColor}
-              arcDashLength={0.4}
-              arcDashGap={0.2}
-              arcDashAnimateTime={2000}
-              arcStroke={0.12}
-              arcAltitude={0.25}
-              pointsData={pointsData}
-              pointLabel="label"
-              pointColor={pointColor}
-              pointAltitude={0.01}
-              pointRadius={pointRadius}
-              pointsMerge={false}
-              ringsData={vietnamCities}
-              ringColor={ringColor}
-              ringMaxRadius={4.6}
-              ringPropagationSpeed={2.5}
-              ringRepeatPeriod={1100}
-            />
-          </motion.div>
-        )}
+      <div ref={canvasSlotRef} className="relative flex aspect-square w-4/5 max-w-[500px] min-[1500px]:max-w-[530px] items-center justify-center sm:w-full">
+        <Image
+          src="/orbit/earth-preview.webp"
+          alt=""
+          width={512}
+          height={512}
+          unoptimized
+          loading="eager"
+          fetchPriority="high"
+          className={`pointer-events-none absolute z-[1] w-[73.35%] transition-opacity duration-200 ${ready ? "opacity-0" : "opacity-100"}`}
+        />
+        <div
+          onClick={handleClick}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              handleClick();
+            }
+          }}
+          className="globe-interaction absolute inset-0 flex items-center justify-center overflow-hidden rounded-full aria-disabled:pointer-events-none cursor-pointer"
+          role="button"
+          tabIndex={ready ? 0 : -1}
+          aria-disabled={!ready}
+          aria-label={isZoomed ? "Zoom globe out" : "Zoom globe in"}
+          aria-pressed={isZoomed}
+        >
+          <Globe
+            globeRef={bindGlobe}
+            onGlobeReady={revealGlobe}
+            globeImageUrl={nightMap}
+            cloudMap={cloudMap}
+            width={size}
+            height={size}
+            backgroundColor="rgba(0,0,0,0)"
+            arcsData={arcsData}
+            arcColor={arcColor}
+            arcDashLength={0.4}
+            arcDashGap={0.2}
+            arcDashAnimateTime={2000}
+            arcStroke={0.12}
+            arcAltitude={0.25}
+            pointsData={pointsData}
+            pointLabel="label"
+            pointColor={pointColor}
+            pointAltitude={0.01}
+            pointRadius={pointRadius}
+            pointsMerge={false}
+            ringsData={vietnamCities}
+            ringColor={ringColor}
+            ringMaxRadius={4.6}
+            ringPropagationSpeed={2.5}
+            ringRepeatPeriod={1100}
+          />
+        </div>
       </div>
     </div>
   );

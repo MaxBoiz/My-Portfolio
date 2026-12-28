@@ -1,5 +1,11 @@
 import type { PanInfo } from "framer-motion";
 
+// Choose the nearest route through a circular deck, including 01 ↔ 03.
+export function deckStep(index: number, target: number, count: number) {
+  const forward = (target - index + count) % count;
+  return forward > count / 2 ? forward - count : forward;
+}
+
 // Ignore vertical scrolls and small movements while tapping a control.
 export function swipeStep({ offset, velocity }: Pick<PanInfo, "offset" | "velocity">) {
   const distance = Math.abs(offset.x);

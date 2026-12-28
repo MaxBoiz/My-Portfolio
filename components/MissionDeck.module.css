@@ -7,7 +7,8 @@
     margin: clamp(28px, 8vw, 52px) auto 0;
     isolation: isolate;
   }
-  .stack { display: grid; padding-bottom: 21px; }
+  .stack { display: grid; padding-bottom: 21px; touch-action: pan-y pinch-zoom; }
+  .stack:active .card { cursor: grabbing; }
   .card {
     --accent: 129 183 255;
     --row: 0%;
@@ -21,9 +22,9 @@
     border: 1px solid rgb(var(--accent) / 0.48);
     border-radius: 24px;
     transform-origin: center bottom;
+    will-change: transform;
     background: radial-gradient(85% 67% at 50% 30%, rgb(var(--accent) / 0.14), transparent), #0a0e1a;
     box-shadow: 0 6px 16px #02061780;
-    touch-action: pan-y pinch-zoom;
     user-select: none;
     cursor: grab;
   }

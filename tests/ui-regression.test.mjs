@@ -22,6 +22,13 @@ test("horizontal swipes navigate, vertical scrolls and small taps do not", () =>
   assert.equal(move(-51, 110, -500), 0);
   assert.equal(move(6, 0, 900), 0);
   assert.equal(move(26, 2, 18), 0);
+  for (let from = 0; from < 3; from++) {
+    for (let to = 0; to < 3; to++) {
+      const step = exports.deckStep(from, to, 3);
+      assert.ok(Math.abs(step) <= 1);
+      assert.equal((from + step + 3) % 3, to);
+    }
+  }
 });
 
 test("technology names stay clear of the zoomed globe across a complete orbit", () => {
