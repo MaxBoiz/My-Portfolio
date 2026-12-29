@@ -6,6 +6,7 @@ import { preload } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GlobeMethods } from "react-globe.gl";
 import { useConnectedSignals } from "./ConnectedSignals";
+import { useSwipeGuard } from "./useSwipeGuard";
 import TechOrbit from "./TechOrbit";
 import signalStyles from "./ConnectedSignals.module.css";
 
@@ -52,6 +53,7 @@ export default function GlobeComponent() {
   preload(cloudMap, { as: "image", crossOrigin: "anonymous", fetchPriority: "low" });
 
   const { activeSignal } = useConnectedSignals();
+  const dragGuard = useSwipeGuard();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
 
   const canvasSlotRef = useRef<HTMLDivElement>(null);
@@ -104,7 +106,6 @@ export default function GlobeComponent() {
     globe.pointOfView(homeView, 0);
   }, []);
 
-  // 🔥 CLICK ZOOM
   const handleClick = () => {
     if (!ready || !globeRef.current) return;
 
@@ -146,6 +147,7 @@ export default function GlobeComponent() {
           className={`pointer-events-none absolute z-[1] w-[73.35%] transition-opacity duration-200 ${ready ? "opacity-0" : "opacity-100"}`}
         />
         <div
+          {...dragGuard}
           onClick={handleClick}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {

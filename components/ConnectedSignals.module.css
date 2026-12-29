@@ -36,11 +36,6 @@
 }
 .card :global(.tech-tag) { transition: border-color 300ms ease; }
 
-.label :global(.globe-tech-telemetry) { border-color: rgba(var(--signal-rgb), 0.35); }
-.label :global(.globe-tech-telemetry) > span,
-.label :global(.globe-tech-telemetry) i { color: rgb(var(--signal-rgb)); }
-.label :global(.globe-tech-telemetry) i { background: currentColor; box-shadow: 0 0 8px currentColor; }
-
 .halo {
   pointer-events: none;
   opacity: 0;

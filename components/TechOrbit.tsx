@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSignalInteraction } from "./ConnectedSignals";
-import signals from "./ConnectedSignals.module.css";
 import { orbitBounds, starPosition } from "./orbit";
 import styles from "./TechOrbit.module.css";
 
 const stars = [
   { label: "React Native", channel: "mobile", code: "MOB-01", angle: 234, color: "#50cdff" },
-  { label: "Next.js", channel: "web", code: "WEB-02", angle: 312, color: "#699aff" },
-  { label: "Ruby", channel: "systems", code: "RUB-06", angle: 358, color: "#50cdff" },
-  { label: "Node.js", channel: "systems", code: "SYS-04", angle: 46, color: "#ae76ff" },
-  { label: "TypeScript", channel: "web", code: "TYP-03", angle: 138, color: "#50cdff" },
-  { label: "Flutter", channel: "mobile", code: "MOB-05", angle: 184, color: "#a07aff" },
+  { label: "Next.js", channel: "web", code: "WEB-02", angle: 312, color: "#ffca68" },
+  { label: "Ruby", channel: "systems", code: "RUB-06", angle: 358, color: "#ff6081" },
+  { label: "Node.js", channel: "systems", code: "SYS-04", angle: 46, color: "#55e69b" },
+  { label: "TypeScript", channel: "web", code: "TYP-03", angle: 138, color: "#658dff" },
+  { label: "Flutter", channel: "mobile", code: "MOB-05", angle: 184, color: "#b17aff" },
 ] as const;
 
 const duration = 108000;
@@ -25,21 +24,23 @@ function animateOrbit(root: HTMLElement, elapsed: number) {
   const animations: Animation[] = [];
 
   for (const star of root.querySelectorAll<HTMLElement>("[data-angle]")) {
-    const name = star.querySelector<HTMLElement>(".globe-tech-name")!;
     const trail = star.querySelector("svg")!;
-    const nameWidth = name.offsetWidth;
+    const tooltip = star.querySelector<HTMLElement>(".globe-tech-telemetry")!;
+    const limit = Math.max(0, (root.clientWidth - tooltip.offsetWidth) / 2);
     const start = Number(star.dataset.angle);
     const path = [];
-    const labels = [];
+    const tooltipPath = [];
     for (let degree = 0; degree <= 360; degree += 4) {
-      const { x, y, dx, dy } = starPosition(bounds, start + degree, nameWidth);
+      const { x, y } = starPosition(bounds, start + degree);
       path.push({ transform: translate(x, y) });
-      labels.push({ transform: translate(dx, dy) });
+      // Keep the tooltip inside the orbit even as the selected star moves.
+      const shift = Math.max(-limit, Math.min(limit, x)) - x;
+      tooltipPath.push({ transform: translate(shift, 0) });
     }
     const timing = { duration, iterations: Infinity };
     animations.push(
       star.animate(path, timing),
-      name.animate(labels, timing),
+      tooltip.animate(tooltipPath, timing),
       trail.animate([{ transform: `rotate(${start + 90}deg)` }, { transform: `rotate(${start + 450}deg)` }], timing)
     );
   }
@@ -50,17 +51,23 @@ function animateOrbit(root: HTMLElement, elapsed: number) {
 export default function TechOrbit() {
   const { activeSignal, signalInteraction } = useSignalInteraction();
   const orbit = useRef<HTMLDivElement>(null);
+  const [visibleStar, setVisibleStar] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!visibleStar) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!orbit.current?.contains(event.target as Node)) setVisibleStar(null);
+    };
+    document.addEventListener("pointerdown", dismiss, true);
+    return () => document.removeEventListener("pointerdown", dismiss, true);
+  }, [visibleStar]);
 
   useEffect(() => {
     const root = orbit.current!;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let animations: Animation[] = [];
-    const canHover = window.matchMedia("(hover: hover)");
     const playback = () => {
-      const paused = reduced.matches || document.hidden ||
-        root.querySelector(":focus-visible") || (canHover.matches && root.matches(":hover"));
       for (const animation of animations) {
-        if (paused) animation.pause();
+        if (document.hidden) animation.pause();
         else animation.play();
       }
     };
@@ -73,17 +80,12 @@ export default function TechOrbit() {
     };
     const observer = new ResizeObserver(resize);
     observer.observe(root);
-    root.querySelectorAll(".globe-tech-name").forEach((name) => observer.observe(name));
-    const events = ["pointerenter", "pointerleave", "focusin", "focusout"];
-    events.forEach((event) => root.addEventListener(event, playback));
+    observer.observe(root.querySelector(".globe-tech-telemetry")!);
     document.addEventListener("visibilitychange", playback);
-    reduced.addEventListener("change", playback);
     return () => {
       observer.disconnect();
       animations.forEach((a) => a.cancel());
-      events.forEach((event) => root.removeEventListener(event, playback));
       document.removeEventListener("visibilitychange", playback);
-      reduced.removeEventListener("change", playback);
     };
   }, []);
 
@@ -93,9 +95,9 @@ export default function TechOrbit() {
         <div
           key={code}
           data-angle={angle}
-          style={{ color }}
-          className={`${styles.star} globe-tech-label ${signals.label} ${signals[channel]}`}
-          tabIndex={0}
+          style={{ "--star-color": color } as CSSProperties}
+          className={`${styles.star} globe-tech-label`}
+          data-open={visibleStar === code}
           data-signal-channel={channel}
           data-signal-active={activeSignal === channel}
           {...signalInteraction(channel, `stack-${code}`)}
@@ -115,10 +117,29 @@ export default function TechOrbit() {
               <path d="M9 35 Q58 -5 119 0 M26 24 Q53 3 120 0 M3 32 Q56 -6 116 0" opacity=".9" strokeDasharray=".1 7 .6 4" />
             </g>
           </svg>
-          <i aria-hidden="true" className={styles.spark} />
-          <span className="globe-tech-name">{label}</span>
+          <button
+            type="button"
+            className={styles.target}
+            aria-label={label}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== "touch") setVisibleStar(code);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType !== "touch") setVisibleStar(null);
+            }}
+            onClick={() => setVisibleStar(code)}
+            onFocus={(event) => {
+              if (event.currentTarget.matches(":focus-visible")) setVisibleStar(code);
+            }}
+            onBlur={() => setVisibleStar(current => current === code ? null : current)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setVisibleStar(null);
+            }}
+          >
+            <i aria-hidden="true" className={styles.spark} />
+          </button>
           <span className="globe-tech-telemetry" aria-hidden="true">
-            <span>Stack detected</span>
+            <span>{label}</span>
             <strong><i />{code} · Active</strong>
           </span>
         </div>

@@ -26,15 +26,17 @@ export default function Contact() {
         {links.map(([label, href, Icon, brand]) => (
           <a
             key={label}
-            href={href}
+            href={href === "#" ? undefined : href}
+            role={href === "#" ? "link" : undefined}
+            aria-disabled={href === "#" || undefined}
             target={href === "#" ? undefined : "_blank"}
             rel={href === "#" ? undefined : "noreferrer"}
-            aria-label={label}
+            aria-label={href === "#" ? `${label} unavailable` : label}
             className={`contact-link contact-link-${brand}`}
           >
             <span className="contact-link-signal" aria-hidden="true" />
             <Icon className="contact-link-icon" /><span>{label}</span>
-            <span className="contact-link-status" aria-hidden="true"><i />Signal // Connect</span>
+            <span className="contact-link-status" aria-hidden="true"><i />{href === "#" ? "Coming soon" : "Signal // Connect"}</span>
           </a>
         ))}
       </div>

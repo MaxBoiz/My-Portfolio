@@ -1,0 +1,30 @@
+.brand {
+  position: relative;
+  min-height: 44px;
+  min-width: 8.5em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.brand:is(:hover, :focus-visible) > span {
+  visibility: hidden;
+}
+
+.brand:is(:hover, :focus-visible)::after {
+  content: attr(data-author);
+  position: absolute;
+  left: 0;
+  color: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand:is(:hover, :focus-visible)::after {
+    animation: decode 120ms steps(1, end);
+  }
+}
+
+@keyframes decode {
+  0% { content: "BY MA7X01"; color: #a5b4fc; }
+  50% { content: "BY MAXB09"; }
+  100% { content: attr(data-author); }
+}

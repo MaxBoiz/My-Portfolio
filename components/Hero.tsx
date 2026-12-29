@@ -13,14 +13,7 @@ const reveal = {
   }),
 } satisfies Variants;
 
-const CV_IS_READY = false;
-const CV_FILE_PATH = "/MaxBoy-CV.pdf";
-
-const cvCopy = CV_IS_READY
-  ? { default: "View CV", loading: "Accessing...", result: "CV ready" }
-  : { default: "View CV", loading: null, result: "Uploading" };
-
-export default function Hero() {
+export default function Hero({ cvUrl }: { cvUrl: string | null }) {
   return (
     <section className="hero-copy relative z-10 flex w-full flex-col justify-center lg:w-[54%]">
       <motion.p custom={0.08} variants={reveal} initial="hidden" animate="visible" className="mb-4 font-mono text-xs uppercase tracking-[0.28em] text-indigo-300">
@@ -57,25 +50,25 @@ export default function Hero() {
           </span>
         </button>
         <a
-          href={CV_IS_READY ? CV_FILE_PATH : undefined}
-          target={CV_IS_READY ? "_blank" : undefined}
-          rel={CV_IS_READY ? "noreferrer" : undefined}
-          role={CV_IS_READY ? undefined : "button"}
-          aria-disabled={!CV_IS_READY}
-          aria-label={CV_IS_READY ? "View CV" : "CV is uploading and is not available yet"}
-          tabIndex={CV_IS_READY ? undefined : 0}
+          href={cvUrl ?? undefined}
+          target={cvUrl ? "_blank" : undefined}
+          rel={cvUrl ? "noreferrer" : undefined}
+          role={cvUrl ? undefined : "button"}
+          aria-disabled={!cvUrl}
+          aria-label={cvUrl ? "View CV" : "CV is uploading and is not available yet"}
+          tabIndex={cvUrl ? undefined : 0}
           onClick={(event) => {
-            if (!CV_IS_READY) {
+            if (!cvUrl) {
               event.preventDefault();
               event.currentTarget.focus({ preventScroll: true });
             }
           }}
-          className={`cv-access-button inline-flex min-w-44 w-full items-center justify-center rounded-full border border-white/15 px-5 py-3.5 text-center text-sm font-semibold text-slate-300 sm:w-auto${CV_IS_READY ? "" : " cv-access-unavailable"}`}
+          className={`cv-access-button inline-flex min-w-44 w-full items-center justify-center rounded-full border border-white/15 px-5 py-3.5 text-center text-sm font-semibold text-slate-300 sm:w-auto${cvUrl ? "" : " cv-access-unavailable"}`}
         >
           <span className="cv-access-copy">
-            <span className="cv-access-default">{cvCopy.default}</span>
-            {cvCopy.loading && <span className="cv-access-loading" aria-hidden="true">{cvCopy.loading}</span>}
-            <span className={CV_IS_READY ? "cv-access-ready" : "cv-access-uploading"} aria-hidden="true">{cvCopy.result}</span>
+            <span className="cv-access-default">View CV</span>
+            {cvUrl && <span className="cv-access-loading" aria-hidden="true">Accessing...</span>}
+            <span className={cvUrl ? "cv-access-ready" : "cv-access-uploading"} aria-hidden="true">{cvUrl ? "CV ready" : "Uploading"}</span>
           </span>
         </a>
       </motion.div>

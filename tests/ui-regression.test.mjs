@@ -18,6 +18,48 @@ function loadSwipe() {
   return exports;
 }
 
+test("dragging, returning to the start and pinch gestures never trigger a click", () => {
+  const guard = readFileSync(new URL("../components/useSwipeGuard.ts", import.meta.url), "utf8");
+  const exports = {};
+  runInNewContext(ts.transpileModule(guard, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText, {
+    exports,
+    require: () => ({ useRef: (current) => ({ current }) }),
+  });
+  const handlers = exports.useSwipeGuard();
+  const point = (clientX, clientY, isPrimary = true) => ({ clientX, clientY, isPrimary });
+  function click(detail = 1) {
+    let prevented = false, stopped = false;
+    handlers.onClickCapture({
+      detail,
+      preventDefault: () => { prevented = true; },
+      stopPropagation: () => { stopped = true; },
+    });
+    assert.equal(prevented, stopped);
+    return !prevented;
+  }
+  for (const delta of [point(20, 0), point(0, 20), point(9, 9)]) {
+    handlers.onPointerDownCapture(point(0, 0));
+    handlers.onPointerMoveCapture(delta);
+    handlers.onPointerUpCapture(point(0, 0));
+    assert.equal(click(), false);
+  }
+  handlers.onPointerDownCapture(point(0, 0));
+  handlers.onPointerUpCapture(point(12, 0));
+  assert.equal(click(), false);
+  handlers.onPointerDownCapture(point(0, 0));
+  handlers.onPointerDownCapture(point(2, 2, false));
+  handlers.onPointerUpCapture(point(2, 2));
+  assert.equal(click(), false);
+  handlers.onPointerDownCapture(point(0, 0));
+  handlers.onPointerCancelCapture();
+  assert.equal(click(0), true, "keyboard activation");
+  handlers.onPointerDownCapture(point(1, 1));
+  handlers.onPointerUpCapture(point(4, 2));
+  assert.equal(click(), true, "tap with a small movement");
+});
+
 test("deck commits a horizontal drag at 70% in either direction before release", () => {
   const { deckAutoStep } = loadSwipe();
   for (const width of [280, 343, 440]) {
@@ -50,31 +92,26 @@ test("horizontal swipes navigate, vertical scrolls and small taps do not", () =>
   }
 });
 
-test("technology names stay clear of the zoomed globe across a complete orbit", () => {
+test("orbiting stars stay in the stage and outside the zoomed globe", () => {
   const orbit = readFileSync(new URL("../components/orbit.ts", import.meta.url), "utf8");
   const exports = {};
   runInNewContext(ts.transpileModule(orbit, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   }).outputText, { exports });
 
-  // Viewport, available stage width, canvas, font and longest label in CSS pixels.
-  for (const [viewport, width, canvas, font, longest] of [
-    [320, 273, 218, 10, 56], [390, 343, 274, 11, 64], [640, 545, 500, 16, 94],
-    [768, 673, 500, 18, 106], [1024, 398, 398, 13, 76], [1280, 482, 482, 14.5, 86],
-    [1440, 543, 500, 18, 106], [1586, 561, 530, 18, 106],
+  // Viewport, available stage width and canvas in CSS pixels.
+  for (const [viewport, width, canvas] of [
+    [320, 273, 218], [390, 343, 274], [393, 361, 289], [640, 545, 500],
+    [768, 673, 500], [1024, 398, 398], [1280, 482, 482],
+    [1440, 543, 500], [1586, 561, 530],
   ]) {
     const bounds = exports.orbitBounds(width, viewport);
     for (let degree = 0; degree < 360; degree++) {
-      for (const name of [longest, longest * 0.7, longest * 0.4]) {
-        const { x, y, dx, dy } = exports.starPosition(bounds, degree, name);
-        const context = `${viewport}px at ${degree} degrees`;
-        const half = name / 2;
-        assert.ok(x + dx - half >= -bounds.left - 0.01, context);
-        assert.ok(x + dx + half <= bounds.right + 0.01, context);
-        const distance = (a, b) => Math.hypot(Math.max(0, Math.abs(a) - half), Math.max(0, Math.abs(b) - font / 2));
-        assert.ok(distance(x + dx, y + dy) > canvas * 0.387, context);
-        assert.ok(distance(dx, dy) >= 4, context);
-      }
+      const { x, y } = exports.starPosition(bounds, degree);
+      const context = `${viewport}px at ${degree} degrees`;
+      assert.ok(Math.abs(x) < width / 2, context);
+      assert.ok(Math.abs(y) < canvas / 2, context);
+      assert.ok(Math.hypot(x, y) > canvas * 0.387, context);
     }
   }
 });

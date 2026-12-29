@@ -2,7 +2,7 @@
 
 :root { --background: #05070d; --foreground: #f8fafc; }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 body { margin: 0; overflow-x: clip; background: var(--background); color: var(--foreground); font-family: "Aptos", "Segoe UI Variable", "Segoe UI", Arial, sans-serif; }
 ::selection { background: rgba(129, 140, 248, 0.35); color: white; }
 
@@ -122,30 +122,30 @@ body { margin: 0; overflow-x: clip; background: var(--background); color: var(--
 }
 .globe-tech-telemetry {
   position: absolute;
-  top: 34px;
-  left: -74px;
-  display: none;
-  width: 148px;
+  top: 21px;
+  display: grid;
+  width: 116px;
+  left: -58px;
+  text-align: center;
   gap: 4px;
   padding: 9px 10px;
-  border: 1px solid rgba(103, 232, 249, 0.22);
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   border-radius: 10px;
   pointer-events: none;
   opacity: 0;
   background: rgba(5, 7, 13, 0.94);
   box-shadow: 0 14px 32px rgba(2, 6, 23, 0.5);
-  transform: translateY(-5px);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 8px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  transition: opacity 180ms ease, transform 220ms ease;
+  transition: opacity 150ms ease;
 }
-.globe-tech-telemetry > span { color: rgb(129 140 248); }
-.globe-tech-telemetry strong { display: flex; align-items: center; gap: 6px; color: rgb(226 232 240); font-weight: 600; }
-.globe-tech-telemetry i { width: 5px; height: 5px; border-radius: 50%; background: rgb(52 211 153); box-shadow: 0 0 8px rgb(52 211 153); }
-.globe-tech-label:is(:hover, :focus-visible) .globe-tech-telemetry { opacity: 1; transform: translateY(0); }
-.globe-tech-label:is(:hover, :focus-visible) .globe-tech-telemetry i { animation: work-card-pulse 800ms ease-in-out 2; }
+.globe-tech-telemetry > span { font: 700 13px/1.2 "Segoe UI", Arial, sans-serif; text-transform: none; letter-spacing: normal; }
+.globe-tech-telemetry strong { display: none; justify-content: center; align-items: center; gap: 6px; color: rgb(226 232 240); font-weight: 600; }
+.globe-tech-telemetry i { width: 5px; height: 5px; border-radius: 50%; color: var(--star-color); background: currentColor; box-shadow: 0 0 8px currentColor; }
+.globe-tech-label[data-open="true"] .globe-tech-telemetry { opacity: 1; }
+.globe-tech-label[data-open="true"] .globe-tech-telemetry i { animation: work-card-pulse 800ms ease-in-out 2; }
 .globe-interaction { outline: none; }
 /* OrbitControls sets touch-action: none inline. Let vertical swipes scroll the page. */
 .globe-interaction canvas { touch-action: pan-y pinch-zoom !important; }
@@ -471,6 +471,8 @@ body { margin: 0; overflow-x: clip; background: var(--background); color: var(--
 }
 .contact-link-github { --social-rgb: 240, 246, 252; }
 .contact-link-linkedin { --social-rgb: 10, 102, 194; }
+.contact-link[aria-disabled="true"] { cursor: not-allowed; }
+.contact-link[aria-disabled="true"] .contact-link-status i { background: currentColor; }
 .contact-link-facebook { --social-rgb: 24, 119, 242; }
 .contact-link-instagram { --social-rgb: 225, 48, 108; }
 .contact-link-x { --social-rgb: 229, 231, 235; }
@@ -566,7 +568,8 @@ body { margin: 0; overflow-x: clip; background: var(--background); color: var(--
 }
 
 @media (min-width: 640px) {
-  .globe-tech-telemetry { display: grid; }
+  .globe-tech-telemetry { width: 148px; left: -74px; }
+  .globe-tech-telemetry strong { display: flex; }
   .globe-aura { width: 100%; }
   .section-shell { width: min(100% - 5rem, 1312px); }
   .mission-report-header, .mission-report-main, .mission-report-aside { padding: 38px; }
@@ -667,7 +670,24 @@ body { margin: 0; overflow-x: clip; background: var(--background); color: var(--
 }
 
 @media (max-height: 560px) {
-  .mission-report-backdrop:has(.is-opening) { align-items: start; }
+  .mission-report-backdrop:has(.is-opening) { padding-block: 12px; }
+  .mission-report-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    align-items: center;
+    padding: 8px 16px;
+    gap: 12px;
+    background: #080b13;
+  }
+  .mission-report-header p { font-size: 9px; }
+  .mission-report-header h2 { margin-top: 4px; font-size: clamp(17px, 3.6vw, 23px); }
+  .mission-report-header button { width: 44px; height: 44px; }
+}
+
+@media (min-width: 640px) and (max-height: 560px) {
+  .mission-report-backdrop { padding-block: 12px; }
+  .mission-report-panel { max-height: calc(100dvh - 24px); }
 }
 
 @media (hover: none), (pointer: coarse) {

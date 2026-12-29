@@ -269,3 +269,22 @@
 .close { position: absolute; z-index: 60; top: 12px; right: 12px; display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(255,255,255,.1); border-radius: 50%; color: #94a3b8; }
 .close:is(:hover, :focus-visible) { outline: none; color: white; border-color: rgba(165,180,252,.5); background: rgba(99,102,241,.12); }
 @media (max-width: 520px) { .close { width: 44px; height: 44px; } }
+
+@media (max-height: 560px) {
+  .card {
+    height: min(100dvh - 24px, 430px);
+    min-height: 230px;
+    --center: 54%;
+  }
+  .stage { padding: clamp(18px, 7dvh, 38px) 58px 0; }
+  .copy h2 { font-size: clamp(16px, 5dvh, 23px); }
+  .close { top: 6px; right: 6px; width: 44px; height: 44px; }
+  .otpWrap { top: calc(var(--center) - 30px); gap: 9px; }
+  .tile { width: min(15vw, 54px); height: 60px; }
+  .progressShell { top: calc(var(--center) - 46px); }
+  .successOrb { top: calc(var(--center) - 35px); }
+  .successCore { top: calc(var(--center) - 32px); }
+  .verifiedPill { top: calc(var(--center) + 52px); }
+  .cardFooter { bottom: 6%; }
+  .particles { inset: 28% 12% 15%; }
+}
