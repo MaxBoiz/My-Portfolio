@@ -248,7 +248,6 @@ export default function WorkShowcase() {
                   aria-expanded={isReportOpen}
                 >
                   <span>Open mission report</span>
-                  <FaArrowRight aria-hidden="true" />
                 </button>
               )}
             </motion.article>

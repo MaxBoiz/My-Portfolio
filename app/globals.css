@@ -319,7 +319,7 @@ body { margin: 0; overflow-x: clip; background: var(--background); color: var(--
   z-index: 12;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  justify-content: center;
   border: 1px solid rgba(165, 180, 252, 0.22);
   border-radius: 999px;
   padding: 10px 13px;
@@ -337,10 +337,8 @@ body { margin: 0; overflow-x: clip; background: var(--background); color: var(--
   transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
 }
 .work-card-featured:is(:hover, :focus-within) .mission-report-trigger { opacity: 1; pointer-events: auto; transform: translateY(0); visibility: visible; }
-.mission-report-trigger svg { font-size: 8px; transition: transform 200ms ease; }
 .mission-report-trigger:is(:hover, :focus-visible) { border-color: rgba(103, 232, 249, 0.5); outline: none; background: rgba(79, 70, 229, 0.18); color: white; box-shadow: 0 0 22px rgba(99, 102, 241, 0.14); transform: translateY(-2px); }
 .work-card-featured:is(:hover, :focus-within) .mission-report-trigger:is(:hover, :focus-visible) { transform: translateY(-2px); }
-.mission-report-trigger:is(:hover, :focus-visible) svg { transform: translateX(3px); }
 
 .mission-report-backdrop {
   position: fixed;
@@ -622,7 +620,6 @@ body { margin: 0; overflow-x: clip; background: var(--background); color: var(--
   .mission-report-trigger {
     right: 24px;
     left: 24px;
-    justify-content: center;
     min-height: 44px;
     opacity: 1;
     pointer-events: auto;

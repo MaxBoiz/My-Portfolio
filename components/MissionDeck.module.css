@@ -83,11 +83,15 @@
   .open {
     margin-top: auto;
     min-height: 44px;
-    color: #dfceff;
+    color: rgb(var(--accent));
     font: 600 12px ui-monospace, monospace;
     border-radius: 32px;
-    border: 1px solid #c4a6ff;
+    border: 1px solid rgb(var(--accent) / .48);
     cursor: pointer;
+  }
+  .open:active {
+    background-color: rgb(var(--accent) / .12);
+    border-color: currentColor;
   }
   .copy { font-size: 14px; line-height: 1.5; color: #b8c5da; }
   .dots { display: flex; justify-content: center; margin-top: 6px; }
